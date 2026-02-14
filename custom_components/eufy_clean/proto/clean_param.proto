@@ -1,0 +1,86 @@
+syntax = "proto3";
+
+package proto.cloud;
+import "common.proto";
+
+message Fan {
+  enum Suction {
+    QUIET = 0;
+    STANDARD = 1;
+    TURBO = 2;
+    MAX = 3;
+    MAX_PLUS = 4;
+  }
+  Suction suction = 1;
+}
+
+message MopMode {
+  enum Level {
+    LOW = 0;
+    MIDDLE = 1;
+    HIGH = 2;
+  }
+  Level level = 1;
+
+  enum CornerClean {
+    NORMAL = 0;
+    DEEP = 1;
+  }
+  CornerClean corner_clean = 2;
+}
+
+message CleanCarpet {
+  enum Strategy {
+    AUTO_RAISE = 0;
+    AVOID = 1;
+    IGNORE = 2;
+  }
+  Strategy strategy = 1;
+}
+
+message CleanType {
+  enum Value {
+    SWEEP_ONLY = 0;
+    MOP_ONLY = 1;
+    SWEEP_AND_MOP = 2;
+    SWEEP_THEN_MOP = 3;
+  }
+  Value value = 1;
+}
+
+message CleanExtent {
+  enum Value {
+    NORMAL = 0;
+    NARROW = 1;
+    QUICK = 2;
+  }
+  Value value = 1;
+}
+
+message CleanTimes {
+  uint32 auto_clean = 1;
+  uint32 select_rooms = 2;
+  uint32 spot_clean = 4;
+}
+
+message CleanParam {
+  CleanType clean_type = 1;
+  CleanCarpet clean_carpet = 2;
+  CleanExtent clean_extent = 3;
+  MopMode mop_mode = 4;
+  Switch smart_mode_sw = 5;
+  Fan fan = 6;
+  uint32 clean_times = 7;
+}
+
+message CleanParamRequest {
+  CleanParam clean_param = 1;
+  CleanParam area_clean_param = 2;
+}
+
+message CleanParamResponse {
+  CleanParam clean_param = 1;
+  CleanTimes clean_times = 2;
+  CleanParam area_clean_param = 3;
+  CleanParam running_clean_param = 4;
+}

@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package proto.cloud;
+
+message CleanStatistics {
+  message Single {
+    uint32 clean_duration = 1;
+    uint32 clean_area = 2;
+  }
+  message Total {
+    uint32 clean_duration = 1;
+    uint32 clean_area = 2;
+    uint32 clean_count = 3;
+  }
+
+  Single single = 1;
+  Total total = 2;
+  Total user_total = 3;
+}

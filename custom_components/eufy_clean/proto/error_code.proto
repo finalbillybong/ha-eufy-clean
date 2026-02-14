@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package proto.cloud;
+
+import "common.proto";
+
+message ErrorSetting {
+  repeated uint32 warn_mask = 1;
+  repeated string obstacle_reminder_mask = 2;
+}
+
+message ErrorCode {
+  uint64 last_time = 1;
+
+  repeated uint32 error = 2;
+  repeated uint32 warn = 3;
+  ErrorSetting setting = 4;
+
+  message NewCode {
+    repeated uint32 error = 1;
+    repeated uint32 warn = 2;
+  }
+  NewCode new_code = 10;
+
+  message Battery {
+    bool restored = 1;
+  }
+  Battery battery = 11;
+
+  message ObstacleReminder {
+    enum Type {
+      POOP = 0;
+    }
+    Type type = 1;
+    string photo_id = 2;
+    uint32 accuracy = 3;
+    uint32 map_id = 4;
+
+    oneof Description {
+      Point point = 5;
+    }
+  }
+  repeated ObstacleReminder obstacle_reminder = 12;
+}
+
+message PromptCode {
+  uint64 last_time = 1;
+  repeated uint32 value = 2;
+}

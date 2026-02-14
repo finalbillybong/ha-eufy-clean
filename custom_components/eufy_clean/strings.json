@@ -1,0 +1,47 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Eufy Clean Login",
+        "description": "Enter your Eufy Clean app credentials to discover your vacuum(s).",
+        "data": {
+          "username": "Email",
+          "password": "Password"
+        }
+      },
+      "network": {
+        "title": "Network Configuration",
+        "description": "Found: {devices}\n\nFor best performance, enter your vacuum's local IP address (e.g. 192.168.0.50). You can find this in your router's connected devices list.\n\nLeave blank to auto-discover or use cloud-only mode.",
+        "data": {
+          "local_ip": "Vacuum Local IP Address (optional)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to Eufy servers",
+      "invalid_auth": "Invalid email or password",
+      "unknown": "An unexpected error occurred",
+      "no_devices": "No Eufy Clean vacuums found on this account",
+      "invalid_ip": "Invalid IP address format",
+      "not_local_ip": "This is not a local/private IP address. Enter a LAN IP like 192.168.x.x"
+    },
+    "abort": {
+      "already_configured": "This account is already configured"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Eufy Clean Settings",
+        "description": "Enter your vacuum's local IP address for direct LAN control. Leave blank to use cloud mode.\n\nChanging this will reload the integration.",
+        "data": {
+          "local_ip": "Vacuum Local IP Address (optional)"
+        }
+      }
+    },
+    "error": {
+      "invalid_ip": "Invalid IP address format",
+      "not_local_ip": "This is not a local/private IP address. Enter a LAN IP like 192.168.x.x"
+    }
+  }
+}
