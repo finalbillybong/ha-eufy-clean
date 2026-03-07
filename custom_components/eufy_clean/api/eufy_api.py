@@ -129,12 +129,13 @@ class EufyCleanApi:
         }
 
     async def _try_login(
-        self, url: str, client_id: str, client_secret: str
+        self, url: str, client_id: str, client_secret: str,
+        headers: dict[str, str] | None = None,
     ) -> dict[str, Any] | None:
         """Attempt login against a single endpoint. Returns data or None."""
         async with self.session.post(
             url,
-            headers=self._common_headers(),
+            headers=headers or self._common_headers(),
             json={
                 "email": self.username,
                 "password": self.password,
@@ -182,15 +183,21 @@ class EufyCleanApi:
         """Login to Eufy, trying the v2 endpoint first then falling back to v1."""
         _LOGGER.debug("Logging in to Eufy as %s", self.username)
 
+        # v2 endpoint uses minimal headers per the current Eufy app API
+        v2_headers = {
+            "category": "Health",
+            "Content-Type": "application/json",
+        }
+
         endpoints = [
-            (EUFY_LOGIN_URL, EUFY_CLIENT_ID, EUFY_CLIENT_SECRET),
-            (EUFY_LOGIN_URL_V1, EUFY_CLIENT_ID_V1, EUFY_CLIENT_SECRET_V1),
+            (EUFY_LOGIN_URL, EUFY_CLIENT_ID, EUFY_CLIENT_SECRET, v2_headers),
+            (EUFY_LOGIN_URL_V1, EUFY_CLIENT_ID_V1, EUFY_CLIENT_SECRET_V1, None),
         ]
 
         last_err: Exception | None = None
-        for url, client_id, client_secret in endpoints:
+        for url, client_id, client_secret, headers in endpoints:
             try:
-                data = await self._try_login(url, client_id, client_secret)
+                data = await self._try_login(url, client_id, client_secret, headers)
                 if data is not None:
                     return data
             except aiohttp.ClientError as err:
