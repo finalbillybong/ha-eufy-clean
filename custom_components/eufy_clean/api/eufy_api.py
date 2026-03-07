@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 from typing import Any
 
@@ -138,7 +139,20 @@ class EufyCleanApi:
                     "client_secret": EUFY_CLIENT_SECRET,
                 },
             ) as resp:
-                data = await resp.json()
+                try:
+                    data = await resp.json(content_type=None)
+                except (json.JSONDecodeError, ValueError):
+                    text = await resp.text()
+                    _LOGGER.error(
+                        "Login response is not valid JSON (status=%s): %s",
+                        resp.status,
+                        text[:500],
+                    )
+                    raise EufyConnectionError(
+                        f"Login failed with status {resp.status}: "
+                        f"server returned non-JSON response"
+                    )
+
                 _LOGGER.debug(
                     "Login response status=%s keys=%s",
                     resp.status,
@@ -160,6 +174,8 @@ class EufyCleanApi:
                 _LOGGER.debug("Login successful, user_id=%s", self.user_id)
                 return data
 
+        except (EufyAuthError, EufyConnectionError):
+            raise
         except aiohttp.ClientError as err:
             _LOGGER.error("Connection error during login: %s", err)
             raise EufyConnectionError(f"Connection failed: {err}") from err
@@ -185,7 +201,7 @@ class EufyCleanApi:
             async with self.session.get(
                 EUFY_USER_CENTER_URL, headers=headers
             ) as resp:
-                data = await resp.json()
+                data = await resp.json(content_type=None)
                 _LOGGER.debug(
                     "User center info response status=%s full_response=%s",
                     resp.status,
@@ -246,7 +262,7 @@ class EufyCleanApi:
                 headers=self._clean_api_headers(),
                 json={},
             ) as resp:
-                data = await resp.json()
+                data = await resp.json(content_type=None)
                 _LOGGER.debug(
                     "MQTT credentials response status=%s keys=%s",
                     resp.status,
@@ -298,7 +314,7 @@ class EufyCleanApi:
             async with self.session.get(
                 EUFY_CLOUD_DEVICE_LIST_URL, headers=headers
             ) as resp:
-                data = await resp.json()
+                data = await resp.json(content_type=None)
                 _LOGGER.debug(
                     "Cloud device list response status=%s keys=%s",
                     resp.status,
@@ -338,7 +354,7 @@ class EufyCleanApi:
                 headers=self._clean_api_headers(),
                 json={"attribute": 3},
             ) as resp:
-                data = await resp.json()
+                data = await resp.json(content_type=None)
                 _LOGGER.debug(
                     "MQTT device list response status=%s full_response=%s",
                     resp.status,
