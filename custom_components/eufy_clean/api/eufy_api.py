@@ -11,10 +11,13 @@ import aiohttp
 
 from ..const import (
     EUFY_CLIENT_ID,
+    EUFY_CLIENT_ID_V1,
     EUFY_CLIENT_SECRET,
+    EUFY_CLIENT_SECRET_V1,
     EUFY_CLOUD_DEVICE_LIST_URL,
     EUFY_DEVICE_LIST_URL,
     EUFY_LOGIN_URL,
+    EUFY_LOGIN_URL_V1,
     EUFY_MQTT_CREDS_URL,
     EUFY_USER_CENTER_URL,
 )
@@ -125,60 +128,80 @@ class EufyCleanApi:
             "content-type": "application/json; charset=UTF-8",
         }
 
-    async def login(self) -> dict[str, Any]:
-        """Login to Eufy and return session data."""
-        _LOGGER.debug("Logging in to Eufy as %s", self.username)
-        try:
-            async with self.session.post(
-                EUFY_LOGIN_URL,
-                headers=self._common_headers(),
-                json={
-                    "email": self.username,
-                    "password": self.password,
-                    "client_id": EUFY_CLIENT_ID,
-                    "client_secret": EUFY_CLIENT_SECRET,
-                },
-            ) as resp:
-                try:
-                    data = await resp.json(content_type=None)
-                except (json.JSONDecodeError, ValueError):
-                    text = await resp.text()
-                    _LOGGER.error(
-                        "Login response is not valid JSON (status=%s): %s",
-                        resp.status,
-                        text[:500],
-                    )
-                    raise EufyConnectionError(
-                        f"Login failed with status {resp.status}: "
-                        f"server returned non-JSON response"
-                    )
-
-                _LOGGER.debug(
-                    "Login response status=%s keys=%s",
+    async def _try_login(
+        self, url: str, client_id: str, client_secret: str
+    ) -> dict[str, Any] | None:
+        """Attempt login against a single endpoint. Returns data or None."""
+        async with self.session.post(
+            url,
+            headers=self._common_headers(),
+            json={
+                "email": self.username,
+                "password": self.password,
+                "client_id": client_id,
+                "client_secret": client_secret,
+            },
+        ) as resp:
+            try:
+                data = await resp.json(content_type=None)
+            except (json.JSONDecodeError, ValueError, Exception) as exc:
+                text = await resp.text()
+                _LOGGER.warning(
+                    "Login response from %s is not valid JSON "
+                    "(status=%s): %.500s (%s)",
+                    url,
                     resp.status,
-                    list(data.keys()) if isinstance(data, dict) else type(data),
+                    text,
+                    exc,
                 )
+                return None
 
-                # access_token can be top-level or nested under 'data'
-                access_token = _extract_nested(data, "access_token")
-                user_id = _extract_nested(data, "user_id")
+            _LOGGER.debug(
+                "Login response from %s status=%s keys=%s",
+                url,
+                resp.status,
+                list(data.keys()) if isinstance(data, dict) else type(data),
+            )
 
-                if resp.status != 200 or not access_token:
-                    msg = _extract_nested(data, "message") or "Unknown error"
-                    _LOGGER.error("Eufy login failed: %s", data)
-                    raise EufyAuthError(f"Login failed: {msg}")
+            access_token = _extract_nested(data, "access_token")
+            user_id = _extract_nested(data, "user_id")
 
-                self.access_token = access_token
-                self.user_id = user_id
+            if resp.status != 200 or not access_token:
+                msg = _extract_nested(data, "message") or "Unknown error"
+                _LOGGER.warning(
+                    "Login via %s failed (status=%s): %s", url, resp.status, msg
+                )
+                return None
 
-                _LOGGER.debug("Login successful, user_id=%s", self.user_id)
-                return data
+            self.access_token = access_token
+            self.user_id = user_id
+            _LOGGER.debug("Login successful via %s, user_id=%s", url, self.user_id)
+            return data
 
-        except (EufyAuthError, EufyConnectionError):
-            raise
-        except aiohttp.ClientError as err:
-            _LOGGER.error("Connection error during login: %s", err)
-            raise EufyConnectionError(f"Connection failed: {err}") from err
+    async def login(self) -> dict[str, Any]:
+        """Login to Eufy, trying the v2 endpoint first then falling back to v1."""
+        _LOGGER.debug("Logging in to Eufy as %s", self.username)
+
+        endpoints = [
+            (EUFY_LOGIN_URL, EUFY_CLIENT_ID, EUFY_CLIENT_SECRET),
+            (EUFY_LOGIN_URL_V1, EUFY_CLIENT_ID_V1, EUFY_CLIENT_SECRET_V1),
+        ]
+
+        last_err: Exception | None = None
+        for url, client_id, client_secret in endpoints:
+            try:
+                data = await self._try_login(url, client_id, client_secret)
+                if data is not None:
+                    return data
+            except aiohttp.ClientError as err:
+                _LOGGER.warning("Connection error during login via %s: %s", url, err)
+                last_err = err
+
+        if last_err is not None:
+            raise EufyConnectionError(f"Connection failed: {last_err}") from last_err
+        raise EufyAuthError(
+            "Login failed on all endpoints. Check your email and password."
+        )
 
     async def get_user_info(self) -> dict[str, Any]:
         """Get user center info (required for MQTT/Clean API auth)."""
