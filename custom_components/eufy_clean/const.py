@@ -3,7 +3,8 @@
 DOMAIN = "eufy_clean"
 
 # Eufy API endpoints
-EUFY_LOGIN_URL = "https://home-api.eufylife.com/v1/user/email/login"
+EUFY_LOGIN_URL = "https://home-api.eufylife.com/v1/user/v2/email/login"
+EUFY_LOGIN_URL_V1 = "https://home-api.eufylife.com/v1/user/email/login"
 EUFY_USER_CENTER_URL = "https://api.eufylife.com/v1/user/user_center_info"
 EUFY_MQTT_CREDS_URL = (
     "https://aiot-clean-api-pr.eufylife.com/app/devicemanage/get_user_mqtt_info"
@@ -14,8 +15,10 @@ EUFY_DEVICE_LIST_URL = (
 EUFY_CLOUD_DEVICE_LIST_URL = "https://api.eufylife.com/v1/device/v2"
 
 # Eufy API credentials (from the Eufy Clean app)
-EUFY_CLIENT_ID = "eufyhome-app"
-EUFY_CLIENT_SECRET = "GQCpr9dSp3uQpsOMgJ4xQ"
+EUFY_CLIENT_ID = "eufy-app"
+EUFY_CLIENT_SECRET = "8FHf22gaTKu7MZXqz5zytw"
+EUFY_CLIENT_ID_V1 = "eufyhome-app"
+EUFY_CLIENT_SECRET_V1 = "GQCpr9dSp3uQpsOMgJ4xQ"
 
 # Config entry keys
 CONF_OPENUDID = "openudid"
